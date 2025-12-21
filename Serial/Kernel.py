@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
+from datetime import datetime
 
 
 def applyKernel(mask, overlapImg):
@@ -17,10 +18,8 @@ def filtering(img, mask, image_h, image_w, h ,w):
     filteredImage = np.clip(filteredImage, 0, 255).astype(np.uint8)
     return filteredImage
 
+start_time = datetime.now()
 img = mpimg.imread('/Users/mircoperna/Documents/Universita/Magistrale/Cloud/Parallel_Kermel/palermo-cattedrale-esterno-hd.jpg')     
-plt.imshow(img)
-plt.axis("off")
-plt.show()
 
 sharpMask = np.array([[0,0,0], [0,1,0], [0,0,0]])
 
@@ -32,6 +31,9 @@ w = mask_w//2
 
 
 image_filtered = filtering(img, sharpMask, image_h, image_w, h, w)
+end_time = datetime.now()
+interval = end_time - start_time
+print(f"Solution generate in {interval}")
 plt.imshow(image_filtered)
 plt.axis("off")
 plt.show()
