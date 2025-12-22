@@ -46,7 +46,10 @@ def prepareFilteredImageToSend(imageFiltered, columnsToRemove,thereIsLeft : bool
 
 img = mpimg.imread('/Users/mircoperna/Documents/Universita/Magistrale/Cloud/Parallel_Kermel/pexels-pixabay-87611.jpg')     
 
-sharpMask = np.array([[0,0,0], [0,5,0], [0,0,0]])
+sharpMask = np.array([[0,-1,0], [-1,6,-1], [0,-1,0]])
+
+# ---
+# MASTER CODE - Image's decomposition and distribution of work to processes 
 if __name__ == "__main__":
     if not MPI.Is_initialized():
         MPI.Init()
@@ -63,6 +66,7 @@ if __name__ == "__main__":
     
     if task_id == master:
         print("***** PARALLEL KERNEL APPLICATION *****")
+        # Adding columns to divide is equal block
         img, rest = prepareImageForFiltering(img, slaves)
         shape_y = img.shape[0]
         shape_x = img.shape[1]
@@ -80,6 +84,7 @@ if __name__ == "__main__":
 
             # Right-task - last task does not have a right-neighbour
             right = np.array([id + 1], dtype=np.int64, order='C') if id != num_tasks-1 else np.array([-1], dtype=np.int64, order='C')
+            
             shape_y_to_send = np.array([shape_y], dtype=np.int64, order='C')
             chuncksize_to_send = np.array([chuncksize], dtype=np.int64, order='C')
 
@@ -89,12 +94,14 @@ if __name__ == "__main__":
             comm.Send(shape_y_to_send, dest=id, tag=tag2)
             comm.Send(chuncksize_to_send, dest=id, tag=tag2)
             
+            #define the sub image to send
             img_portion_to_send = img[:, chuncksize*(id-1) : chuncksize*(id),:]
             valuetosend = np.ascontiguousarray(img_portion_to_send, dtype=np.uint8)
             comm.Send([valuetosend, MPI.UINT8_T], dest=id, tag=tag2)
         
         result = np.zeros((shape_y,shape_x, 3), dtype=np.uint8)
         current_x = 0
+        # Waiting to receive results from each task
         for id in range(1, num_tasks):
             img_to_concate = np.zeros((shape_y, chuncksize,3), dtype=np.uint8)
             comm.Recv(img_to_concate, source=id, tag=tag2)
@@ -111,6 +118,7 @@ if __name__ == "__main__":
 
     else:
         print(f"Start slave task {task_id}")
+        # Receiving information sent by master
         print("Receive required parametes ")
         left = np.array([0], dtype=np.int64, order='C')
         right = np.array([0], dtype=np.int64, order='C')
@@ -122,22 +130,25 @@ if __name__ == "__main__":
         comm.Recv(shape_y, source=master, tag=tag2)
         comm.Recv(chuncksize, source=master, tag=tag2)
         
+        # Extracting the numeric value
         left = left.item() 
         right = right.item()
         shape_y = shape_y.item()
         chuncksize = chuncksize.item()
 
+        # Receiving sub-image to filter
         print("Receive sub-image to filter")
         img_to_filter = np.zeros((shape_y, chuncksize,3), dtype=np.uint8)
         comm.Recv([img_to_filter, MPI.UINT8_T], source=master, tag=tag2)
         
         mask_h, mask_w = sharpMask.shape[0], sharpMask.shape[1] # Get mask height and width
-        h = mask_h//2  
+        h = mask_h//2  # Get offsite height and width
         w = mask_w//2
         
         print("Start communication between tasks")
         column_left = np.zeros((shape_y,w,3), dtype=np.uint8)
         column_right = np.zeros((shape_y,w,3), dtype=np.uint8)
+        # Sending information to neighbours 
         if(left != -1):
             column_left_to_send = np.ascontiguousarray(img_to_filter[0:shape_y, 0:w,:])
             print(f"Sending columns to task {left}")
@@ -163,6 +174,7 @@ if __name__ == "__main__":
         image_filtered = filtering(img_to_filter, sharpMask, image_h, image_w, h, w)
         print("Prepare filtered image to send, removing added columns")
         valuetosend = prepareFilteredImageToSend(image_filtered,w, left != -1, right != -1)
+        # Sendig to master the work done
         print("Send image to master")
         comm.Send(valuetosend, dest=master, tag=tag2)
 

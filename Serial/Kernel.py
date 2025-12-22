@@ -19,20 +19,24 @@ def filtering(img, mask, image_h, image_w, h ,w):
     return filteredImage
 
 start_time = datetime.now()
-img = mpimg.imread('/Users/mircoperna/Documents/Universita/Magistrale/Cloud/Parallel_Kermel/palermo-cattedrale-esterno-hd.jpg')     
+#Get image to apply the filter
+img = mpimg.imread('/Users/mircoperna/Documents/Universita/Magistrale/Cloud/Parallel_Kermel/sun.jpg')     
 
-sharpMask = np.array([[0,0,0], [0,1,0], [0,0,0]])
+#Definition of the filter
+sharpMask = np.array([[0,-1,0], [-1,6,-1], [0,-1,0]])
 
+#Definition of the parameter required by the filtering
 image_h, image_w = img.shape[0], img.shape[1] # Get image height and width
 mask_h, mask_w = sharpMask.shape[0], sharpMask.shape[1] # Get mask height and width
 
-h = mask_h//2  
-w = mask_w//2
+h = mask_h//2 #Get vertical offset 
+w = mask_w//2 #Get horizontal offset
 
-
+#Apply convolution
 image_filtered = filtering(img, sharpMask, image_h, image_w, h, w)
 end_time = datetime.now()
 interval = end_time - start_time
+#Show result
 print(f"Solution generate in {interval}")
 plt.imshow(image_filtered)
 plt.axis("off")
