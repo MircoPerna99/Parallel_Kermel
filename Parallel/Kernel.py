@@ -44,7 +44,7 @@ def prepareFilteredImageToSend(imageFiltered, columnsToRemove,thereIsLeft : bool
     
     return np.ascontiguousarray(imageFiltered[:,left:right,:], dtype=np.uint8)
 
-img = mpimg.imread('/Users/mircoperna/Documents/Universita/Magistrale/Cloud/Parallel_Kermel/pexels-pixabay-87611.jpg')     
+img = mpimg.imread('/Users/mircoperna/Documents/Universita/Magistrale/Cloud/Parallel_Kermel/sun.jpg')     
 
 sharpMask = np.array([[0,-1,0], [-1,6,-1], [0,-1,0]])
 

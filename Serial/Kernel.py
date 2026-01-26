@@ -37,7 +37,7 @@ image_filtered = filtering(img, sharpMask, image_h, image_w, h, w)
 end_time = datetime.now()
 interval = end_time - start_time
 #Show result
-print(f"Solution generate in {interval}")
+print(f"Solution generate in {interval.total_seconds()}")
 plt.imshow(image_filtered)
 plt.axis("off")
 plt.show()
